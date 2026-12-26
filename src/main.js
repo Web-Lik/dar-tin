@@ -662,16 +662,23 @@ function renderFit() {
 inP.addEventListener('input', renderFit);
 inA.addEventListener('input', renderFit);
 
-/* ---- tournez-le : couvercle en deux temps, sans double tajine ---- */
+/* ---- tournez-le : couvercle en deux temps + plateau qui tourne ---- */
 const tourSec = $('#tour');
 const turnView = $('#turnView');
+const turnSpin = $('#turnSpin');
+const turnShade = $('.turn__shade');
 const turnClosed = $('#turnClosed');
 const turnBase = $('#turnBase');
 const turnLid = $('#turnLid');
 let turnMode = 'leve';
-let turnOff = 0;
 let turnP = reduce ? 1 : 0;
-let turnDrag = null;
+let turnViewIdx = 0; // émail (index GLAZES) dont la face regarde le visiteur
+let turnAngle = 0; // degrés depuis cette face ; ±90° = vue de profil
+let turnVel = 0; // degrés / seconde (élan)
+let turnShown = ''; // émail réellement affiché
+let turnSpinDrag = null;
+let turnLast = performance.now();
+const TURN_DEG_FULL = 360; // un glissé sur toute la largeur = un tour complet
 
 const turnCols = $('#turnCols');
 GLAZES.forEach((g) => {
@@ -686,7 +693,6 @@ GLAZES.forEach((g) => {
 for (const b of $$('#turnModes button')) {
   b.addEventListener('click', () => {
     turnMode = b.dataset.m;
-    turnOff = 0;
     for (const x of $$('#turnModes button')) {
       const on = x === b;
       x.classList.toggle('on', on);
@@ -694,30 +700,99 @@ for (const b of $$('#turnModes button')) {
     }
   });
 }
+
+/* La photo affichée change seulement quand la tajine est pile de profil
+   (angle ±90°, largeur nulle) : on ne voit jamais deux tajines à la fois. */
+function paintTurn(force) {
+  const n = Math.floor((turnAngle + 90) / 180);
+  const local = turnAngle - n * 180;
+  const g = GLAZES[mod(turnViewIdx + n, GLAZES.length)];
+  if (force || g.id !== turnShown) {
+    turnShown = g.id;
+    const lang = state.lang;
+    turnClosed.src = photoOf(g);
+    turnClosed.alt = t().altClosed(g.name[lang]);
+    const hasLid = g.id === 'bleu';
+    turnBase.src = LIFTED;
+    turnLid.src = LIFTED;
+    turnBase.alt = '';
+    turnLid.alt = hasLid ? t().altOpen : '';
+    turnView.classList.toggle('no-lid', !hasLid);
+  }
+  turnSpin.style.setProperty('--rot', local.toFixed(2) + 'deg');
+  if (turnShade) {
+    const s = Math.abs(Math.sin((local * Math.PI) / 180));
+    turnShade.style.opacity = (s * 0.5).toFixed(3);
+  }
+}
+
+function settleTurn() {
+  const k = Math.round(turnAngle / 180);
+  if (!k) return;
+  turnViewIdx = mod(turnViewIdx + k, GLAZES.length);
+  turnAngle = 0;
+  turnVel = 0;
+  paintTurn(true);
+  const g = GLAZES[turnViewIdx];
+  if (g.id !== state.glazeId) selectVariant(g.id, state.sizeId);
+}
+
 turnView.addEventListener('pointerdown', (e) => {
-  turnDrag = { x: e.clientX, o: turnOff };
+  if (reduce) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  turnSpinDrag = {
+    id: e.pointerId,
+    x: e.clientX,
+    a0: turnAngle,
+    lx: e.clientX,
+    lt: performance.now(),
+    v: 0,
+  };
+  turnVel = 0;
+  try {
+    turnView.setPointerCapture(e.pointerId);
+  } catch (err) {
+    /* pointeur non capturable : le glissé marche quand même */
+  }
+  e.preventDefault();
 });
-window.addEventListener('pointermove', (e) => {
-  if (!turnDrag) return;
-  turnOff = clamp(turnDrag.o - (e.clientX - turnDrag.x) / Math.max(turnView.clientWidth, 1), -1, 1);
+turnView.addEventListener('pointermove', (e) => {
+  if (!turnSpinDrag || e.pointerId !== turnSpinDrag.id) return;
+  const w = Math.max(turnView.clientWidth, 1);
+  turnAngle = turnSpinDrag.a0 + ((e.clientX - turnSpinDrag.x) / w) * TURN_DEG_FULL;
+  const now = performance.now();
+  const dt = Math.max(1, now - turnSpinDrag.lt);
+  const inst = (((e.clientX - turnSpinDrag.lx) / w) * TURN_DEG_FULL * 1000) / dt;
+  turnSpinDrag.v = turnSpinDrag.v * 0.55 + inst * 0.45;
+  turnSpinDrag.lx = e.clientX;
+  turnSpinDrag.lt = now;
+  paintTurn(false);
 });
-const endTurnDrag = () => {
-  turnDrag = null;
+const endTurnDrag = (e) => {
+  if (!turnSpinDrag) return;
+  if (e && e.type !== 'lostpointercapture' && e.pointerId !== turnSpinDrag.id) return;
+  const still = performance.now() - turnSpinDrag.lt > 110;
+  turnVel = e && e.type === 'pointercancel' ? 0 : still ? 0 : clamp(turnSpinDrag.v, -900, 900);
+  if (e && e.pointerId !== undefined) {
+    try {
+      turnView.releasePointerCapture(e.pointerId);
+    } catch (err) {
+      /* déjà relâché */
+    }
+  }
+  turnSpinDrag = null;
 };
-window.addEventListener('pointerup', endTurnDrag);
-window.addEventListener('pointercancel', endTurnDrag);
+turnView.addEventListener('pointerup', endTurnDrag);
+turnView.addEventListener('pointercancel', endTurnDrag);
+turnView.addEventListener('lostpointercapture', endTurnDrag);
 
 function renderTour() {
   const lang = state.lang;
   const glaze = glazeById(state.glazeId);
-  turnClosed.src = photoOf(glaze);
-  turnClosed.alt = t().altClosed(glaze.name[lang]);
-  const hasLid = glaze.id === 'bleu';
-  turnBase.src = LIFTED;
-  turnLid.src = LIFTED;
-  turnBase.alt = '';
-  turnLid.alt = hasLid ? t().altOpen : '';
-  turnView.classList.toggle('no-lid', !hasLid);
+  turnViewIdx = Math.max(0, GLAZES.findIndex((g) => g.id === glaze.id));
+  turnAngle = 0;
+  turnVel = 0;
+  paintTurn(true);
   for (const d of $$('#turnCols button')) {
     const on = d.dataset.glaze === glaze.id;
     d.classList.toggle('on', on);
@@ -727,20 +802,40 @@ function renderTour() {
 }
 
 function turnTick() {
+  const now = performance.now();
+  const dt = Math.min(0.05, Math.max(0.001, (now - turnLast) / 1000));
+  turnLast = now;
   const r = tourSec.getBoundingClientRect();
   const span = tourSec.offsetHeight - window.innerHeight;
   const p = clamp01(-r.top / Math.max(1, span));
-  const targetP = clamp01(p + turnOff);
-  turnP += (targetP - turnP) * (reduce ? 1 : 0.14);
+  turnP += (p - turnP) * (reduce ? 1 : 0.14);
   const eff = reduce ? 1 : turnP;
-  const hasLid = state.glazeId === 'bleu';
-  turnView.classList.toggle('is-ferme', turnMode === 'ferme' || !hasLid);
+  const shownBleu = turnShown === 'bleu';
+  turnView.classList.toggle('is-ferme', turnMode === 'ferme');
   turnView.style.setProperty('--tp', eff.toFixed(4));
   const lbl = $$('#turnLabels span');
-  const ferme = turnMode === 'ferme' || !hasLid || eff < 0.45;
-  const leve = turnMode === 'leve' && hasLid && eff >= 0.5;
+  const ferme = turnMode === 'ferme' || !shownBleu || eff < 0.45;
+  const leve = turnMode === 'leve' && shownBleu && eff >= 0.5;
   lbl[0].classList.toggle('on', ferme);
   lbl[1].classList.toggle('on', leve);
+  if (!reduce) {
+    if (!turnSpinDrag) {
+      if (Math.abs(turnVel) > 14) {
+        turnAngle += turnVel * dt;
+        turnVel *= Math.exp(-3.4 * dt);
+      } else {
+        turnVel = 0;
+        const goal = Math.round(turnAngle / 180) * 180;
+        const d = goal - turnAngle;
+        if (Math.abs(d) > 0.05) turnAngle += d * (1 - Math.exp(-16 * dt));
+        else {
+          turnAngle = goal;
+          settleTurn();
+        }
+      }
+    }
+    paintTurn(false);
+  }
   requestAnimationFrame(turnTick);
 }
 

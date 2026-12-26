@@ -23,6 +23,10 @@ aucun produit de la référence n'est repris. Seules les photos produit locales 
   pastille Web Lik, le bandeau et le reçu.
 - Bascule clair/sombre : bouton rond en verre dans l'en-tête, choix gardé dans `localStorage` (`dartin-mode`),
   défaut = préférence système, sinon encre.
+- Mode clair : verre teinté émail/terre avec bordure encre `rgba(23,20,15,.16)`, scènes produit en dégradé sable
+  (`--g1 #f6ecd8`, `--g2 #e6d9c3`, `--g3 #d2be9d`), texte secondaire `#51483a`, reflet `--hi #8a6420` (laiton
+  foncé pour les petits libellés et la ligne de balayage). Tous les textes gardent un contraste ≥ 2,6:1 dans les
+  deux modes (audit automatisé par acte, FR/AR, 390/1440).
 
 ## 2. Typographie (police locale, Fontsource)
 
@@ -45,7 +49,7 @@ Chaque section est un acte `<section data-sc-act="flow|pin|pan" data-sc-span="n"
 - `data-sc-reveal="up"` + `data-sc-reveal-at="a b"` : voile `clip-path` piloté par `p`.
 - `data-sc-in` / `data-sc-stagger` : révélation unique en flux (IntersectionObserver).
 - `data-sc-pan` : rail horizontal translaté par `p` (sens inversé en RTL).
-- `prefers-reduced-motion: reduce` : `--sc-p` figé à 1, transforms supprimés, reçu imprimé, aucune rotation.
+- `prefers-reduced-motion: reduce` : `--sc-p` figé à 1, transforms supprimés, reçu imprimé, aucune rotation du plateau.
 
 ### Actes, dans l'ordre
 
@@ -54,11 +58,11 @@ Chaque section est un acte `<section data-sc-act="flow|pin|pan" data-sc-span="n"
 | 0 | Chrome fixe | — | Bandeau laiton 30 px (boucle linéaire 28 s, 5 messages Dar Tin), en-tête verre fixe : mot-signe « Dar Tin » + point accent, bascule FR/AR, bouton rond clair/sombre, pilule accent « Commander ». |
 | 1 | Cabine | `100svh`, sans scroll | Fantôme « Dar Tin », titre + texte en haut à gauche, pilule verre « Livraison 40 DH · 48 h », cadre arche 3:4 (photo réelle, `object-fit: contain`), **12 cartes en arc** (4 émaux × 3 tailles), glisser avec verrouillage horizontal, flick, molette horizontale, flèches, précédent/suivant, clic sur une carte latérale ; aucun autoplay. Barre d'achat en verre : vignette, nom, prix, 3 tailles, 4 pastilles d'émail, quantité, CTA WhatsApp. Changement de pièce : balayage vertical de la photo (ligne de lumière + grille) de 950 ms. |
 | 2 | La ligne | `flow` 150vh, sticky | « 690 » géant Fraunces 800 (`min(30vw, 52vh)`) découpé dans la photo cobalt (`background-clip: text`, fond cobalt sous la transparence), échelle 2,6 → 1, texte qui monte en fondu. |
-| 3 | Matière | `pin` span 3 | Deux recadrages identiques du même tajine fermé (Bleu de Fès / Terre crue), superposés ; `--q` (p 0,42 → 0,73) pilote `clip-path` + ligne de 2 px lumineuse ; 4 légendes en fondu (0,06 / 0,14 / 0,22 / 0,30) ; titre « Bleu de Fès. » → « Terre crue. ». |
+| 3 | Matière | `pin` span 3 | Deux recadrages identiques du même tajine fermé (Bleu de Fès / Terre crue), superposés ; `--q` (p 0,42 → 0,73) pilote `clip-path` + ligne de 2 px lumineuse ; 4 légendes en fondu (0,06 / 0,14 / 0,22 / 0,30) ; titre « Bleu de Fès. » → « Terre crue. » en deux phases (l'un sort à `--q` 0–0,45, l'autre entre à 0,55–1 : jamais les deux textes superposés). |
 | 4 | Coupe | `flow` | Chercheur de taille : curseurs « Personnes » (2–8) et « Appétit » (3 crans), règle graduée dessinée en JS, ligne de mesure pointillée avec pilule du **nom de la taille** choisie, tajine à l'échelle réelle de la taille (0,72 / 0,86 / 1), 3 cartes 690 / 790 / 890 DH (la recommandée est encadrée, un clic la sélectionne), lien conseil WhatsApp. Carte révélée une fois par `clip-path`. |
-| 5 | Tournez-le | `pin` span 2,6 | Vue tajine (cadre carré) : photo fermée de l'émail choisi, puis **échange en deux temps** : fermé 1 → 0 (p 0,30–0,45), base seule (0,45–0,50, calque base `clip-path: inset(52.4% 0 0 0)` sur la photo couvercle levé), couvercle levé 0 → 1 (0,50–0,65) ; jamais deux tajines visibles. Onglets « Fermé » / « Couvercle levé », glisser horizontal pour frotter, 4 pastilles d'émail dans la pilule du bas. Le couvercle levé n'existe qu'en Bleu de Fès : les autres émaux affichent leur photo fermée. |
+| 5 | Tournez-le | `pin` span 2,6 | Vue tajine (cadre carré) sur un **plateau qui tourne vraiment** : glisser (souris ou doigt) fait tourner `.turn__spin` autour de l'axe vertical (`perspective: 1200px`, `rotateY`), 360° pour une largeur de glissé, élan inertiel après le lâcher puis aimantation sur la vue la plus proche ; la photo change seulement quand la tajine est pile de profil (angle ±90°, largeur nulle), donc jamais deux tajines à la fois. Les 4 émaux se suivent en boucle et la vue atteinte met à jour la pastille, la barre d'achat et le reçu. Échange du couvercle en deux temps, piloté par le scroll : fermé 1 → 0 (p 0,30–0,45), base seule (0,45–0,50, calque base `clip-path: inset(52.4% 0 0 0)` sur la photo couvercle levé), couvercle levé 0 → 1 (0,50–0,65) ; jamais deux tajines visibles. Onglets « Fermé » / « Couvercle levé », 4 pastilles d'émail dans la pilule du bas. Le couvercle levé n'existe qu'en Bleu de Fès : les autres émaux affichent leur photo fermée. |
 | 6 | Le mur | `pan` span 3,2 (bureau) / `flow` (téléphone ou mouvement réduit) | Rail horizontal sur tige laiton avec crochets SVG, balancement amorti par la vitesse de défilement (lag 1 − i·0,035, ±16°), 12 pièces (4 émaux × 3 tailles) avec photo, nom, prix et badge « Disponible » ; un clic met la pièce dans la barre d'achat, le message WhatsApp et le reçu. Sur téléphone : carrousel natif `scroll-snap` en 62vw, première diapo = texte d'intro. |
-| 7 | Le reçu | `flow` 125svh, palette papier | « Vous payez à la porte. Pas avant. » + papier qui sort de la fente (`clip-path` + `translateY`, `--q` p 0,18 → 0,62), dents de scie (masque conique), lignes pointillées : Tajine, Taille, Émail, Quantité, Livraison, Paiement, Total (prix × quantité + 40 DH), tampon incliné « Payé à la porte », code-barres en dégradés répétés. |
+| 7 | Le reçu | `flow` 125svh, palette papier | « Vous payez à la porte. Pas avant. » + papier qui sort de la fente (`clip-path` + `translateY`, `--q` p 0,20 → 0,48, donc papier entier, tampon et code-barres visibles quand le reçu est à l'écran), dents de scie (masque conique), lignes pointillées : Tajine, Taille, Émail, Quantité, Livraison, Paiement, Total (prix × quantité + 40 DH), tampon incliné « Payé à la porte » (dès `--q` 0,55), code-barres en dégradés répétés. |
 | 8 | Commander | `pin` span 1,15 | Fantôme « Dar Tin » (échelle liée à p), titre cinétique mot par mot, bouton accent « Commander · total live », bouton fantôme WhatsApp, ligne récapitulative émail · taille · quantité + « Modifier », pied de page avec crédit « Site de démonstration » + logo Web Lik. |
 
 ## 4. Produits et données (`src/data.js`)
@@ -79,7 +83,9 @@ Chaque section est un acte `<section data-sc-act="flow|pin|pan" data-sc-span="n"
   Tous les textes ont leur version arabe ; les mises en page utilisent les propriétés logiques (`inset-inline`,
   `padding-inline`, `text-align: start`) et le rail/mur s'inverse en RTL.
 - Libellés ARIA et `aria-pressed` / `aria-selected` mis à jour, `aria-live` sur le cadre de la cabine et les tailles.
-- Aucun débordement horizontal à 390, 768, 1440 et 1920 (vérifié), aucune erreur console.
+- Aucun débordement horizontal à 360, 390, 430, 768, 1024, 1440 et 1920 (vérifié), aucune erreur console.
+- En-tête : à ≤ 430 px, tailles réduites (mot-signe 24 px, bascule 36 px, pilule 36 px) pour que « Commander » tienne
+  entièrement à 360 px ; le pied de page de Commander garde 68 px sous le texte pour ne jamais passer sous la pastille Web Lik.
 - `prefers-reduced-motion: reduce` : pas d'animations ni de transforms, actes figés à p = 1, le mur passe en flux
   avec défilement horizontal natif, la tajine du tour n'apparaît qu'une fois (base + couvercle levé).
 
