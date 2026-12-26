@@ -836,8 +836,11 @@ html[dir='rtl'] .tour__note {
   line-height: 1.75;
 }
 .tour__obj {
-  /* le couvercle levé arrive en fondu quand le voile cobalt a démarré */
-  --lift: clamp(0, (var(--sc-p, 0) - 0.42) * 2.6, 1);
+  /* échange en deux temps, sans fondu croisé :
+     la pièce fermée sort (p 0.30 → 0.45), la base reste seule (0.45 → 0.50),
+     puis la pièce couvercle levé entre (p 0.50 → 0.65) */
+  --out: clamp(0, (0.45 - var(--sc-p, 0)) / 0.15, 1);
+  --in: clamp(0, (var(--sc-p, 0) - 0.50) / 0.15, 1);
   position: relative;
   display: grid;
   place-items: center;
@@ -863,15 +866,29 @@ html[dir='rtl'] .tour__note {
 .tour__img {
   position: relative;
   filter: drop-shadow(0 14px 14px rgba(23, 20, 15, 0.22));
+  opacity: var(--out);
+}
+.tour__base {
+  /* la base seule, tirée de la photo couvercle levé (le vide entre le couvercle
+     et la base tombe dans la zone transparente du PNG) */
+  position: absolute;
+  inset: 0;
+  opacity: 1;
+  clip-path: inset(52.5% 0 0 0);
+  pointer-events: none;
 }
 .tour__lid {
   position: absolute;
   inset: 0;
-  opacity: var(--lift);
-  transform: translate3d(0, calc((1 - var(--lift)) * 3%), 0);
+  opacity: var(--in);
+  transform: translate3d(0, calc((1 - var(--in)) * 3%), 0);
   will-change: opacity, transform;
   pointer-events: none;
 }
+.tour__obj:not(.has-lid) .tour__img {
+  opacity: 1;
+}
+.tour__obj:not(.has-lid) .tour__base,
 .tour__obj:not(.has-lid) .tour__lid {
   visibility: hidden;
 }

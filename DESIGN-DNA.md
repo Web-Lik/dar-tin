@@ -44,7 +44,7 @@ Un seul moteur, un seul `requestAnimationFrame`, une seule variable : `--sc-p` (
 | Acte | Mode | Ce que `--sc-p` pilote |
 | --- | --- | --- |
 | 1 · Hero | `flow` | Photo de la pièce dans l'émail choisi, entrée en fondu + montée de 16 px |
-| 2 · Le tour | `pin` (340svh) | La photo de la pièce laisse place, en fondu, à la photo couvercle levé (`--lift`), voile cobalt en `clip-path`, filet laiton sur la ligne, 4 noms d'émaux révélés par `--cue` |
+| 2 · Le tour | `pin` (340svh) | La photo de la pièce fermée sort (p 0.30 → 0.45, `--out`), la base seule reste (0.45 → 0.50), puis la photo couvercle levé entre (p 0.50 → 0.65, `--in`) : jamais les deux ensemble, voile cobalt en `clip-path`, filet laiton sur la ligne, 4 noms d'émaux révélés par `--cue` |
 | 3 · La table | `flow` | Révélation unique (IntersectionObserver), contrôle manuel des tailles, aucun autoplay |
 | 4 · Le mur | `flow` | Rail de laiton, 4 plaques suspendues, sélection manuelle qui change la pièce, le reçu et le message WhatsApp |
 | 5 · Le reçu | `scrub` (230svh) | Le papier sort de la fente (`clip-path` + translation), dents de scie en SVG |
