@@ -45,8 +45,11 @@ export const SIZES = [
   },
 ];
 
-/* Quatre émaux. « photo » est la photo de la pièce dans cet émail (public/tajine, fond transparent).
-   Les photos ne sont jamais recolorées : chaque émail a sa propre photo. */
+/* Quatre émaux. « photo » est la photo fermée de la pièce, « open » la même pièce couvercle levé
+   (public/tajine, fond transparent). « split » est la ligne de coupe entre le couvercle et la base
+   dans la photo ouverte (fraction de la hauteur de la photo). Les photos ne sont jamais recolorées :
+   chaque émail a ses propres photos fermée, base seule et couvercle levé. */
+export const LIFTED_PHOTO = 'tajine-couvercle-leve.png';
 export const GLAZES = [
   {
     id: 'bleu',
@@ -57,6 +60,8 @@ export const GLAZES = [
     },
     color: '#1e3f8f',
     photo: 'tajine-bleu-de-fes.png',
+    open: LIFTED_PHOTO,
+    split: 0.527,
   },
   {
     id: 'craquele',
@@ -67,6 +72,8 @@ export const GLAZES = [
     },
     color: '#e9e1d0',
     photo: 'tajine-email-craquele.png',
+    open: 'tajine-couvercle-leve-email-craquele.png',
+    split: 0.536,
   },
   {
     id: 'terre',
@@ -77,6 +84,8 @@ export const GLAZES = [
     },
     color: '#b9855a',
     photo: 'tajine-terre-crue.png',
+    open: 'tajine-couvercle-leve-terre-crue.png',
+    split: 0.5137,
   },
   {
     id: 'blanc',
@@ -87,12 +96,13 @@ export const GLAZES = [
     },
     color: '#f5efe2',
     photo: 'tajine-blanc-laitage.png',
+    open: 'tajine-couvercle-leve-blanc-laitage.png',
+    split: 0.4919,
   },
 ];
 
 export const DEFAULT_GLAZE = 'bleu';
 export const DEFAULT_SIZE = 'petite';
-export const LIFTED_PHOTO = 'tajine-couvercle-leve.png';
 
 /* Les 12 pièces du mur et de l'arc : 4 émaux × 3 tailles. */
 export const VARIANTS = SIZES.flatMap((size) =>

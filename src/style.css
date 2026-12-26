@@ -1151,8 +1151,19 @@ html[dir="rtl"] .nav-btn svg {
   cursor: grab;
   user-select: none;
   -webkit-user-select: none;
-  --out: clamp(0, (0.45 - var(--tp, 0)) / 0.15, 1);
-  --in: clamp(0, (var(--tp, 0) - 0.5) / 0.15, 1);
+  /* Ouverture en deux temps, pilotée par le scroll (valeurs posées par turnTick) :
+     --out : fondu de la photo fermée (1 → 0, fini à p 0,45)
+     --base : la base seule n'apparaît qu'une fois la photo fermée à 0
+     --in / --rise : le couvercle levé entre et monte (léger dépassement puis pose)
+     --cast : ombre portée du couvercle dans la base
+     --split : ligne de coupe couvercle / base propre à chaque photo ouverte */
+  --split: 52.7%;
+  --out: 1;
+  --base: 0;
+  --in: 0;
+  --rise: 0;
+  --cast: 0;
+  --fade: 0;
 }
 .turn__view:active {
   cursor: grabbing;
@@ -1185,23 +1196,36 @@ html[dir="rtl"] .nav-btn svg {
 }
 .turn__closed {
   opacity: var(--out);
+  transform: translate3d(0, calc(var(--fade) * 1.4%), 0) scale(calc(1 - var(--fade) * 0.012));
+  transform-origin: 50% 60%;
+  will-change: opacity, transform;
 }
 .turn__base {
-  opacity: 1;
-  clip-path: inset(52.4% 0 0 0);
+  opacity: var(--base);
+  clip-path: inset(var(--split) 0 0 0);
+}
+.turn__cast {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: var(--cast);
+  background: radial-gradient(30% 8% at 50% 68%, rgba(16, 10, 4, 0.55), rgba(16, 10, 4, 0.25) 48%, transparent 72%);
 }
 .turn__lid {
   opacity: var(--in);
-  transform: translate3d(0, calc((1 - var(--in)) * 3%), 0);
+  clip-path: inset(0 0 calc(100% - var(--split)) 0);
+  transform-origin: 50% var(--split);
+  transform: translate3d(0, calc((1 - var(--rise)) * 12%), 0) scale(calc(0.965 + 0.035 * min(var(--rise), 1.08)));
+  will-change: opacity, transform;
 }
-.turn__view.is-ferme .turn__closed,
-.turn__view.no-lid .turn__closed {
+.turn__view.is-ferme .turn__closed {
   opacity: 1;
+  transform: none;
 }
 .turn__view.is-ferme .turn__base,
 .turn__view.is-ferme .turn__lid,
-.turn__view.no-lid .turn__base,
-.turn__view.no-lid .turn__lid {
+.turn__view.is-ferme .turn__cast {
   opacity: 0;
   visibility: hidden;
 }
@@ -2038,13 +2062,15 @@ html[lang="ar"] .paper {
   .ghost span {
     transform: none !important;
   }
+  .turn__closed,
   .turn__lid {
     transform: none !important;
   }
   .turn__spin {
     transform: none !important;
   }
-  .turn__shade {
+  .turn__shade,
+  .turn__cast {
     display: none !important;
   }
   .penderie [data-sc-stage] {

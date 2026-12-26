@@ -22,7 +22,6 @@ import {
   GLAZES,
   DEFAULT_GLAZE,
   DEFAULT_SIZE,
-  LIFTED_PHOTO,
   VARIANTS,
   PAGE_META,
   waUrl,
@@ -53,7 +52,7 @@ const state = {
 const sizeById = (id) => SIZES.find((s) => s.id === id) || SIZES[0];
 const glazeById = (id) => GLAZES.find((g) => g.id === id) || GLAZES[0];
 const photoOf = (glaze) => `./tajine/${glaze.photo}`;
-const LIFTED = `./tajine/${LIFTED_PHOTO}`;
+const openPhotoOf = (glaze) => `./tajine/${glaze.open}`;
 const variantIndex = (gid, sid) => VARIANTS.findIndex((v) => v.glaze.id === gid && v.size.id === sid);
 
 /* ---------- textes dynamiques FR / AR ---------- */
@@ -73,7 +72,7 @@ const TXT = {
     adviseMsg: (glaze) =>
       `Bonjour Dar Tin, j'hésite sur la taille de la tajine ${glaze}. Pouvez-vous me conseiller ?`,
     altClosed: (g) => `Tajine en grès émaillé, émail ${g}, couvercle fermé.`,
-    altOpen: 'Tajine bleu de Fès, couvercle levé au-dessus de la base.',
+    altOpen: (g) => `Tajine en grès émaillé, émail ${g}, couvercle levé au-dessus de la base.`,
   },
   ar: {
     people: (n) => `${n} أشخاص`,
@@ -89,7 +88,7 @@ const TXT = {
     glazeLab: (g) => `الطلاء · ${g}`,
     adviseMsg: (glaze) => `مرحباً دار تين، أحتاج نصيحة حول حجم الطاجين ${glaze}.`,
     altClosed: (g) => `طاجين من الخزف الحجري المطلي، طلاء ${g}، الغطاء مغلق.`,
-    altOpen: 'طاجين أزرق فاس، الغطاء مرفوع عن القاعدة.',
+    altOpen: (g) => `طاجين من الخزف الحجري المطلي، طلاء ${g}، الغطاء مرفوع عن القاعدة.`,
   },
 };
 const t = () => TXT[state.lang];
@@ -712,12 +711,11 @@ function paintTurn(force) {
     const lang = state.lang;
     turnClosed.src = photoOf(g);
     turnClosed.alt = t().altClosed(g.name[lang]);
-    const hasLid = g.id === 'bleu';
-    turnBase.src = LIFTED;
-    turnLid.src = LIFTED;
+    turnBase.src = openPhotoOf(g);
+    turnLid.src = openPhotoOf(g);
     turnBase.alt = '';
-    turnLid.alt = hasLid ? t().altOpen : '';
-    turnView.classList.toggle('no-lid', !hasLid);
+    turnLid.alt = t().altOpen(g.name[lang]);
+    turnView.style.setProperty('--split', (g.split * 100).toFixed(2) + '%');
   }
   turnSpin.style.setProperty('--rot', local.toFixed(2) + 'deg');
   if (turnShade) {
@@ -810,12 +808,28 @@ function turnTick() {
   const p = clamp01(-r.top / Math.max(1, span));
   turnP += (p - turnP) * (reduce ? 1 : 0.14);
   const eff = reduce ? 1 : turnP;
-  const shownBleu = turnShown === 'bleu';
   turnView.classList.toggle('is-ferme', turnMode === 'ferme');
-  turnView.style.setProperty('--tp', eff.toFixed(4));
+  /* Ouverture en deux temps, calée sur la progression du scroll :
+     1. la photo fermée s'efface entièrement (p 0,30 → 0,45) ;
+     2. la base seule apparaît quand elle est à 0 (dès 0,45), tient jusqu'à 0,52 ;
+     3. le couvercle levé entre et monte (0,52 → 0,76, ease-out cubic), dépasse
+        légèrement puis se pose (0,76 → 0,90) ; son ombre passe dans la base. */
+  const tOut = clamp01((eff - 0.3) / 0.15);
+  const r1 = clamp01((eff - 0.52) / 0.24);
+  const r2 = clamp01((eff - 0.76) / 0.14);
+  const easeOut = 1 - Math.pow(1 - r1, 3);
+  const rise = easeOut * (1 + 0.08 * Math.sin(Math.PI * r2));
+  const lidIn = smooth(clamp01(r1 / 0.45));
+  const cast = smooth(clamp01(r1 / 0.3)) * (1 - easeOut);
+  turnView.style.setProperty('--fade', tOut.toFixed(3));
+  turnView.style.setProperty('--out', (1 - tOut * tOut).toFixed(3));
+  turnView.style.setProperty('--base', eff >= 0.45 ? '1' : '0');
+  turnView.style.setProperty('--in', lidIn.toFixed(3));
+  turnView.style.setProperty('--rise', rise.toFixed(4));
+  turnView.style.setProperty('--cast', cast.toFixed(3));
   const lbl = $$('#turnLabels span');
-  const ferme = turnMode === 'ferme' || !shownBleu || eff < 0.45;
-  const leve = turnMode === 'leve' && shownBleu && eff >= 0.5;
+  const ferme = turnMode === 'ferme' || eff < 0.45;
+  const leve = turnMode === 'leve' && eff >= 0.5;
   lbl[0].classList.toggle('on', ferme);
   lbl[1].classList.toggle('on', leve);
   if (!reduce) {
